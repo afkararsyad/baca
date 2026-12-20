@@ -199,6 +199,18 @@
     .page.pre { opacity: 1; transform: none; }
   }
 
+  .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .files:empty { display: none; }
+  .files button {
+    font: inherit; font-size: .85rem; color: var(--muted); cursor: pointer;
+    background: transparent; border: 1px solid var(--line); border-radius: 99px;
+    padding: 7px 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .files button:hover { color: var(--ink); border-color: var(--accent); }
+  .files button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .files button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
   /* States */
   #status {
     text-align: center; color: var(--muted); padding: 60px 20px;
@@ -229,11 +241,12 @@
       <span>Buka Note</span>
       <span class="arrow"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
     </a>
+    <div id="files" class="files" role="group" aria-label="Pilih file PDF"></div>
   </div>
 </header>
 
 <main id="viewer">
-  <div id="status">Memuat file.pdf…</div>
+  <div id="status">Mencari file PDF…</div>
 </main>
 <iframe id="fallback" title="Pratinjau PDF"></iframe>
 
@@ -258,7 +271,8 @@
 <script>
 (function () {
   // ====== PENGATURAN ======
-  const PDF_URL   = 'file.pdf';       // nama file PDF di repo
+  const PDF_FILE  = '';               // kosongkan = deteksi otomatis semua PDF di folder ini
+  let   PDF_URL   = '';
   const DOC_TITLE = '';               // kosongkan = pakai judul dari PDF / nama file
   // ========================
 
@@ -267,10 +281,14 @@
   let pdf = null, pages = [], zoom = 1, current = 1;
   const MAX_W = 960;
 
-  $('dl').href = PDF_URL;
 
   function showFallback(msg) {
     status.className = 'err';
+    if (!PDF_URL) {
+      status.textContent = msg;
+      $('bar').style.display = 'none';
+      return;
+    }
     status.innerHTML = msg + ' Menampilkan pratinjau bawaan browser. ' +
       '<a href="' + PDF_URL + '">Buka file langsung</a>.';
     const f = $('fallback'); f.src = PDF_URL; f.style.display = 'block';
@@ -399,29 +417,107 @@
     rt = setTimeout(() => { if (pdf) relayout(); }, 250);
   });
 
-  // Muat dokumen
-  pdfjsLib.getDocument(PDF_URL).promise.then(async doc => {
-    pdf = doc;
+  // ===== Deteksi file PDF otomatis =====
+  const encPath = n => n.split('/').map(encodeURIComponent).join('/');
+  const prettyName = n => decodeURIComponent(n.split('/').pop()).replace(/\.pdf$/i, '');
+
+  async function discoverPdfs() {
+    const param = new URLSearchParams(location.search).get('file');
+    if (param) return [param];
+    if (PDF_FILE) return [PDF_FILE];
+
+    // 1) GitHub API (untuk GitHub Pages: user.github.io/repo/)
+    if (location.hostname.endsWith('.github.io')) {
+      try {
+        const owner = location.hostname.split('.')[0];
+        const segs = location.pathname.split('/').filter(Boolean);
+        let repo = owner + '.github.io', dir = [];
+        if (segs.length && !segs[0].includes('.')) { repo = segs[0]; dir = segs.slice(1); }
+        if (dir.length && dir[dir.length - 1].includes('.')) dir.pop();
+        const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + dir.map(encodeURIComponent).join('/');
+        const r = await fetch(api);
+        if (r.ok) {
+          const list = await r.json();
+          const names = (Array.isArray(list) ? list : [])
+            .filter(f => f.type === 'file' && /\.pdf$/i.test(f.name)).map(f => f.name);
+          if (names.length) return names;
+        }
+      } catch (_) {}
+    }
+
+    // 2) Daftar folder (server lokal / hosting dengan directory listing)
+    try {
+      const r = await fetch('./');
+      if (r.ok) {
+        const html = await r.text();
+        const names = [...html.matchAll(/href="([^"?#]+\.pdf)"/gi)]
+          .map(m => decodeURIComponent(m[1]).replace(/^\.?\//, '').replace(/^.*\//, ''));
+        if (names.length) return [...new Set(names)];
+      }
+    } catch (_) {}
+
+    // 3) Tebakan terakhir
+    try {
+      const r = await fetch('file.pdf', { method: 'HEAD' });
+      if (r.ok) return ['file.pdf'];
+    } catch (_) {}
+    return [];
+  }
+
+  async function loadPdf(name) {
+    PDF_URL = encPath(name);
+    const dl = $('dl'); dl.href = PDF_URL; dl.setAttribute('download', name.split('/').pop());
+    document.querySelectorAll('#files button').forEach(b =>
+      b.setAttribute('aria-pressed', b.dataset.name === name));
+    try {
+      pdf = await pdfjsLib.getDocument(PDF_URL).promise;
+    } catch (err) {
+      console.error(err);
+      viewer.prepend(status);
+      showFallback('File "' + name + '" tidak bisa dimuat.');
+      return;
+    }
     status.remove();
     $('total').textContent = pdf.numPages;
     $('pageInput').max = pdf.numPages;
 
     let title = DOC_TITLE;
-    try {
-      const info = (await pdf.getMetadata()).info || {};
-      if (!title && info.Title) title = info.Title;
-    } catch (_) {}
-    if (!title) title = decodeURIComponent(PDF_URL.split('/').pop()).replace(/\.pdf$/i, '');
+    if (!title) {
+      try {
+        const t = ((await pdf.getMetadata()).info || {}).Title || '';
+        if (t.trim() && !/microsoft word|\.docx?$|untitled/i.test(t)) title = t.trim();
+      } catch (_) {}
+    }
+    if (!title) title = prettyName(name);
     setTitle(title);
     document.title = title;
     $('meta').textContent = pdf.numPages + ' halaman';
 
+    window.scrollTo(0, 0);
     await buildPages();
     onScroll();
-  }).catch(err => {
-    console.error(err);
-    showFallback('File tidak bisa dimuat (pastikan "' + PDF_URL + '" ada di repo dan dibuka lewat GitHub Pages).');
-  });
+  }
+
+  (async function init() {
+    const names = await discoverPdfs();
+    if (!names.length) {
+      $('title').textContent = 'PDF tidak ditemukan';
+      $('meta').textContent = '';
+      showFallback('Tidak ada file PDF di folder ini. Upload satu file .pdf ke repo yang sama dengan index.html.');
+      return;
+    }
+    const box = $('files');
+    if (names.length > 1) {
+      names.forEach(n => {
+        const b = document.createElement('button');
+        b.textContent = prettyName(n); b.title = n; b.dataset.name = n;
+        b.setAttribute('aria-pressed', 'false');
+        b.onclick = () => loadPdf(n);
+        box.appendChild(b);
+      });
+    }
+    loadPdf(names[0]);
+  })();
 })();
 </script>
 </body>
