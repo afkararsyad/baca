@@ -97,6 +97,9 @@
   #bar button:focus-visible, #bar a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   #bar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
   #bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #bar a.btn.note { width: 26px; height: 40px; color: var(--muted); }
+  #bar a.btn.note svg { width: 15px; height: 15px; }
+  #bar a.btn.note:hover { background: transparent; color: var(--ink); }
   .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
   #pageInfo {
     display: flex; align-items: center; gap: 6px;
@@ -147,7 +150,7 @@
   #meta { opacity: 0; animation: fadeIn .8s ease .6s forwards; }
   @keyframes fadeIn { to { opacity: 1; } }
 
-  /* Tombol menuju Note */
+  /* Tombol (dipakai layar pembuka) */
   .actions { margin-top: 24px; }
   .cta {
     position: relative; display: inline-flex; align-items: center; gap: 12px;
@@ -321,6 +324,7 @@
   @media (max-width: 560px) {
     .hide-sm { display: none !important; }
     #bar button, #bar a.btn { width: 38px; height: 38px; }
+    #bar a.btn.note { width: 24px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -336,10 +340,6 @@
   <h1 id="title">Dokumen</h1>
   <p id="meta">Memuat dokumen…</p>
   <div class="actions">
-    <a class="cta" href="https://afkararsyad.github.io/note" target="_blank" rel="noopener">
-      <span>Buka Note</span>
-      <span class="arrow"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
-    </a>
     <button id="syncBtn" class="sync" type="button" data-on="0" hidden>Sinkronkan antar browser</button>
     <div id="files" class="files" role="group" aria-label="Pilih file PDF"></div>
   </div>
@@ -367,6 +367,7 @@
   <button id="night" class="hide-sm" aria-pressed="false" aria-label="Mode malam"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button>
   <button id="full" class="hide-sm" aria-label="Layar penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <a id="dl" class="btn" aria-label="Unduh PDF" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+  <a id="noteBtn" class="btn note" href="https://afkararsyad.github.io/note" target="_blank" rel="noopener" aria-label="Buka Note" title="Buka Note"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
 </nav>
 
 <dialog id="syncDlg" aria-labelledby="syncTitle">
