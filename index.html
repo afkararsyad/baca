@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dokumen PDF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #161a24;
+    --bg-2: #1e2330;
+    --ink: #e8ebf4;
+    --muted: #8d95ab;
+    --accent: #7c9cff;
+    --accent-ink: #0e1630;
+    --line: #2b3144;
+    --paper-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -12px rgba(0,0,0,.55);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 500px at 50% -10%, #232a40 0%, transparent 70%),
+      var(--bg);
+    color: var(--ink);
+    font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Reading progress */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: var(--accent); z-index: 30;
+    transition: width .12s linear;
+  }
+
+  header {
+    max-width: 960px; margin: 0 auto;
+    padding: 44px 20px 22px;
+  }
+  header h1 {
+    margin: 0; font-size: clamp(1.6rem, 4.5vw, 2.6rem);
+    font-weight: 700; letter-spacing: -.02em; line-height: 1.1;
+  }
+  header p { margin: 10px 0 0; color: var(--muted); font-size: .95rem; }
+
+  #viewer {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 22px; padding: 8px 16px 140px;
+  }
+  .page {
+    position: relative; background: #fff;
+    border-radius: 3px; box-shadow: var(--paper-shadow);
+    overflow: hidden; flex: none;
+  }
+  .page canvas { display: block; width: 100%; height: 100%; }
+  .page .num {
+    position: absolute; top: 8px; right: 10px;
+    font-size: .7rem; color: #666; background: rgba(255,255,255,.85);
+    padding: 2px 8px; border-radius: 99px; pointer-events: none;
+  }
+  .page.loading::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, #f1f2f6 30%, #fff 50%, #f1f2f6 70%);
+    background-size: 200% 100%; animation: sheen 1.2s linear infinite;
+  }
+  @keyframes sheen { to { background-position: -200% 0; } }
+  body.night .page canvas { filter: invert(.92) hue-rotate(180deg); }
+  body.night .page { background: #1a1a1a; }
+
+  /* Floating toolbar */
+  #bar {
+    position: fixed; left: 50%; bottom: calc(18px + var(--safe-b));
+    transform: translateX(-50%); z-index: 20;
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px; background: rgba(30,35,48,.88);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 14px 40px -10px rgba(0,0,0,.6);
+    max-width: calc(100vw - 20px);
+  }
+  #bar button, #bar a.btn {
+    display: inline-grid; place-items: center;
+    width: 40px; height: 40px; border: 0; border-radius: 11px;
+    background: transparent; color: var(--ink); cursor: pointer;
+    text-decoration: none; font: inherit;
+    transition: background .15s;
+  }
+  #bar button:hover, #bar a.btn:hover { background: #2a3146; }
+  #bar button:focus-visible, #bar a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #bar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  #bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  #pageInfo {
+    display: flex; align-items: center; gap: 6px;
+    font-size: .85rem; color: var(--muted); padding: 0 6px; white-space: nowrap;
+  }
+  #pageInput {
+    width: 44px; text-align: center; font: inherit; font-weight: 600;
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 0;
+  }
+  #pageInput:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  #zoomLabel { min-width: 46px; text-align: center; font-size: .82rem; color: var(--muted); }
+
+
+  /* ===== Animasi ===== */
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+  body::before, body::after {
+    content: ""; position: fixed; z-index: -1; border-radius: 50%;
+    filter: blur(90px); pointer-events: none;
+  }
+  body::before {
+    width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax;
+    background: #4f6bff; opacity: .32;
+    animation: drift1 22s ease-in-out infinite alternate;
+  }
+  body::after {
+    width: 38vmax; height: 38vmax; right: -10vmax; bottom: -12vmax;
+    background: #9b5cff; opacity: .22;
+    animation: drift2 26s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-16vmax, -10vmax) scale(1.1); } }
+
+  #progress {
+    background: linear-gradient(90deg, #7c9cff, #c27cff, #5ee0c0);
+    box-shadow: 0 0 14px rgba(124,156,255,.8);
+  }
+
+  /* Judul: kata naik satu per satu */
+  #title .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-right: .26em; }
+  #title .w > i {
+    display: inline-block; font-style: normal; transform: translateY(115%);
+    animation: wordUp .85s cubic-bezier(.2,.8,.2,1) forwards;
+    animation-delay: calc(var(--i) * 90ms + 150ms);
+  }
+  @keyframes wordUp { to { transform: none; } }
+  #meta { opacity: 0; animation: fadeIn .8s ease .6s forwards; }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* Tombol menuju Note */
+  .actions { margin-top: 24px; }
+  .cta {
+    position: relative; display: inline-flex; align-items: center; gap: 12px;
+    padding: 13px 20px 13px 22px; border-radius: 16px; overflow: hidden;
+    color: var(--ink); text-decoration: none; font-weight: 600; font-size: .98rem;
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
+      conic-gradient(from var(--ang), #7c9cff, #c27cff, #5ee0c0, #7c9cff) border-box;
+    animation: spinBorder 5s linear infinite, popIn .9s cubic-bezier(.2,1.2,.3,1) .8s backwards;
+    box-shadow: 0 10px 34px -14px rgba(124,156,255,.7);
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s;
+  }
+  @keyframes spinBorder { to { --ang: 360deg; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+  .cta::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent);
+    transform: skewX(-20deg); transition: left .7s ease;
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -12px rgba(124,156,255,.9); }
+  .cta:hover::after { left: 120%; }
+  .cta:active { transform: scale(.97); }
+  .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .cta .arrow {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-ink);
+    transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  }
+  .cta .arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .cta:hover .arrow { transform: translate(3px, -3px) rotate(8deg); }
+
+  /* Halaman PDF muncul saat di-scroll, seperti lembar dibuka */
+  .page { transition: opacity .8s ease, transform 1s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
+  .page.pre {
+    opacity: 0; transform: perspective(1400px) rotateX(9deg) translateY(56px) scale(.96);
+    transform-origin: 50% 0;
+  }
+  .page:hover { box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 26px 60px -12px rgba(124,156,255,.28); }
+
+  /* Toolbar masuk dengan pegas */
+  #bar { animation: barIn 1s cubic-bezier(.2,1.1,.3,1.15) .9s backwards; }
+  @keyframes barIn { from { opacity: 0; transform: translate(-50%, 160%); } }
+  #bar button:active, #bar a.btn:active { transform: scale(.88); }
+  #bar button, #bar a.btn { transition: background .15s, transform .15s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before, body::after, .cta, #bar, #meta { animation: none; }
+    #meta { opacity: 1; }
+    #title .w > i { animation: none; transform: none; }
+    .page { transition: none; }
+    .page.pre { opacity: 1; transform: none; }
+  }
+
+  /* States */
+  #status {
+    text-align: center; color: var(--muted); padding: 60px 20px;
+  }
+  #fallback { display: none; width: 100%; max-width: 960px; height: 80vh; border: 0; border-radius: 6px; background: #fff; }
+  .err { color: #ffb4a8; }
+  .err a { color: var(--accent); }
+
+  @media (max-width: 560px) {
+    .hide-sm { display: none !important; }
+    #bar button, #bar a.btn { width: 38px; height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .page.loading::after { animation: none; }
+  }
+  @media print { #bar, #progress, header { display: none; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header>
+  <h1 id="title">Dokumen</h1>
+  <p id="meta">Memuat dokumen…</p>
+  <div class="actions">
+    <a class="cta" href="https://afkararsyad.github.io/note" target="_blank" rel="noopener">
+      <span>Buka Note</span>
+      <span class="arrow"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
+    </a>
+  </div>
+</header>
+
+<main id="viewer">
+  <div id="status">Memuat file.pdf…</div>
+</main>
+<iframe id="fallback" title="Pratinjau PDF"></iframe>
+
+<nav id="bar" aria-label="Kontrol PDF">
+  <button id="prev" aria-label="Halaman sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div id="pageInfo">
+    <input id="pageInput" type="number" min="1" value="1" aria-label="Nomor halaman">
+    <span>dari <b id="total">–</b></span>
+  </div>
+  <button id="next" aria-label="Halaman berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="sep"></div>
+  <button id="zoomOut" aria-label="Perkecil"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+  <span id="zoomLabel">100%</span>
+  <button id="zoomIn" aria-label="Perbesar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+  <div class="sep hide-sm"></div>
+  <button id="night" class="hide-sm" aria-pressed="false" aria-label="Mode malam"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button>
+  <button id="full" class="hide-sm" aria-label="Layar penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <a id="dl" class="btn" aria-label="Unduh PDF" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  // ====== PENGATURAN ======
+  const PDF_URL   = 'file.pdf';       // nama file PDF di repo
+  const DOC_TITLE = '';               // kosongkan = pakai judul dari PDF / nama file
+  // ========================
+
+  const $ = id => document.getElementById(id);
+  const viewer = $('viewer'), status = $('status');
+  let pdf = null, pages = [], zoom = 1, current = 1;
+  const MAX_W = 960;
+
+  $('dl').href = PDF_URL;
+
+  function showFallback(msg) {
+    status.className = 'err';
+    status.innerHTML = msg + ' Menampilkan pratinjau bawaan browser. ' +
+      '<a href="' + PDF_URL + '">Buka file langsung</a>.';
+    const f = $('fallback'); f.src = PDF_URL; f.style.display = 'block';
+    $('bar').style.display = 'none';
+  }
+
+  if (!window.pdfjsLib) { showFallback('Pustaka PDF gagal dimuat.'); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) renderPage(e.target); });
+  }, { rootMargin: '700px 0px' });
+
+  const rio = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.remove('pre'); rio.unobserve(e.target); }
+    });
+  }, { threshold: 0.04 });
+
+  function setTitle(t) {
+    const h = $('title'); h.textContent = '';
+    t.split(/\s+/).forEach((word, i) => {
+      const w = document.createElement('span'); w.className = 'w';
+      const inner = document.createElement('i'); inner.textContent = word;
+      inner.style.setProperty('--i', i); w.appendChild(inner); h.appendChild(w);
+    });
+    h.setAttribute('aria-label', t);
+  }
+
+  function cssWidth() {
+    return Math.min(viewer.clientWidth - 32, MAX_W) * zoom;
+  }
+
+  async function buildPages() {
+    pages.forEach(p => { io.unobserve(p.el); rio.unobserve(p.el); p.el.remove(); });
+    pages = [];
+    const w = cssWidth();
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
+      const scale = w / vp.width;
+      const el = document.createElement('div');
+      el.className = 'page loading pre';
+      el.style.width = w + 'px';
+      el.style.height = Math.round(vp.height * scale) + 'px';
+      el.dataset.index = i - 1;
+      const tag = document.createElement('span');
+      tag.className = 'num'; tag.textContent = i;
+      el.appendChild(tag);
+      viewer.appendChild(el);
+      pages.push({ el, page, scale, done: false });
+      io.observe(el);
+      rio.observe(el);
+    }
+  }
+
+  async function renderPage(el) {
+    const p = pages[+el.dataset.index];
+    if (!p || p.done) return;
+    p.done = true;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const vp = p.page.getViewport({ scale: p.scale * dpr });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+    await p.page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    el.insertBefore(canvas, el.firstChild);
+    el.classList.remove('loading');
+  }
+
+  async function relayout() {
+    const ratio = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
+    await buildPages();
+    window.scrollTo(0, ratio * document.documentElement.scrollHeight);
+    $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function goTo(n) {
+    n = Math.max(1, Math.min(pdf.numPages, n));
+    const p = pages[n - 1];
+    if (p) window.scrollTo({ top: p.el.offsetTop - 16 });
+  }
+
+  function onScroll() {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    $('progress').style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+    const mid = window.scrollY + window.innerHeight * 0.4;
+    let idx = 0;
+    for (let i = 0; i < pages.length; i++) {
+      if (pages[i].el.offsetTop <= mid) idx = i; else break;
+    }
+    current = idx + 1;
+    if (document.activeElement !== $('pageInput')) $('pageInput').value = current;
+  }
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); }
+  }, { passive: true });
+
+  // Kontrol
+  $('prev').onclick = () => goTo(current - 1);
+  $('next').onclick = () => goTo(current + 1);
+  $('pageInput').addEventListener('change', e => goTo(parseInt(e.target.value, 10) || 1));
+  $('zoomIn').onclick  = () => { zoom = Math.min(3, +(zoom + 0.25).toFixed(2)); relayout(); };
+  $('zoomOut').onclick = () => { zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2)); relayout(); };
+  $('night').onclick = e => {
+    const on = document.body.classList.toggle('night');
+    e.currentTarget.setAttribute('aria-pressed', on);
+  };
+  $('full').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  };
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { if (e.key === 'ArrowRight') goTo(current + 1); }
+    if (e.key === 'ArrowLeft') goTo(current - 1);
+    if (e.key === '+' || e.key === '=') $('zoomIn').click();
+    if (e.key === '-') $('zoomOut').click();
+  });
+
+  let rt;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (pdf) relayout(); }, 250);
+  });
+
+  // Muat dokumen
+  pdfjsLib.getDocument(PDF_URL).promise.then(async doc => {
+    pdf = doc;
+    status.remove();
+    $('total').textContent = pdf.numPages;
+    $('pageInput').max = pdf.numPages;
+
+    let title = DOC_TITLE;
+    try {
+      const info = (await pdf.getMetadata()).info || {};
+      if (!title && info.Title) title = info.Title;
+    } catch (_) {}
+    if (!title) title = decodeURIComponent(PDF_URL.split('/').pop()).replace(/\.pdf$/i, '');
+    setTitle(title);
+    document.title = title;
+    $('meta').textContent = pdf.numPages + ' halaman';
+
+    await buildPages();
+    onScroll();
+  }).catch(err => {
+    console.error(err);
+    showFallback('File tidak bisa dimuat (pastikan "' + PDF_URL + '" ada di repo dan dibuka lewat GitHub Pages).');
+  });
+})();
+</script>
+</body>
+</html>
