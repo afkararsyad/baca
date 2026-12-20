@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BACA</title>
+<title>Dokumen PDF</title>
+<meta name="theme-color" content="#161a24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
@@ -18,6 +19,7 @@
     --line: #2b3144;
     --paper-shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 40px -12px rgba(0,0,0,.55);
     --safe-b: env(safe-area-inset-bottom, 0px);
+    --g1: #4f6bff; --g2: #9b5cff; --c1: #7c9cff; --c2: #c27cff; --c3: #5ee0c0;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -49,13 +51,14 @@
   header p { margin: 10px 0 0; color: var(--muted); font-size: .95rem; }
 
   #viewer {
-    display: flex; flex-direction: column; align-items: center;
+    display: flex; flex-direction: column; align-items: flex-start;
+    touch-action: pan-x pan-y;
     gap: 22px; padding: 8px 16px 140px;
   }
   .page {
     position: relative; background: #fff;
     border-radius: 3px; box-shadow: var(--paper-shadow);
-    overflow: hidden; flex: none;
+    overflow: hidden; flex: none; margin-inline: auto;
   }
   .page canvas { display: block; width: 100%; height: 100%; }
   .page .num {
@@ -117,20 +120,20 @@
   }
   body::before {
     width: 46vmax; height: 46vmax; left: -12vmax; top: -14vmax;
-    background: #4f6bff; opacity: .32;
+    background: var(--g1); opacity: .32;
     animation: drift1 22s ease-in-out infinite alternate;
   }
   body::after {
     width: 38vmax; height: 38vmax; right: -10vmax; bottom: -12vmax;
-    background: #9b5cff; opacity: .22;
+    background: var(--g2); opacity: .22;
     animation: drift2 26s ease-in-out infinite alternate;
   }
   @keyframes drift1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
   @keyframes drift2 { to { transform: translate(-16vmax, -10vmax) scale(1.1); } }
 
   #progress {
-    background: linear-gradient(90deg, #7c9cff, #c27cff, #5ee0c0);
-    box-shadow: 0 0 14px rgba(124,156,255,.8);
+    background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 80%, transparent);
   }
 
   /* Judul: kata naik satu per satu */
@@ -153,9 +156,9 @@
     border: 2px solid transparent;
     background:
       linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
-      conic-gradient(from var(--ang), #7c9cff, #c27cff, #5ee0c0, #7c9cff) border-box;
+      conic-gradient(from var(--ang), var(--c1), var(--c2), var(--c3), var(--c1)) border-box;
     animation: spinBorder 5s linear infinite, popIn .9s cubic-bezier(.2,1.2,.3,1) .8s backwards;
-    box-shadow: 0 10px 34px -14px rgba(124,156,255,.7);
+    box-shadow: 0 10px 34px -14px color-mix(in srgb, var(--accent) 70%, transparent);
     transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s;
   }
   @keyframes spinBorder { to { --ang: 360deg; } }
@@ -165,7 +168,7 @@
     background: linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent);
     transform: skewX(-20deg); transition: left .7s ease;
   }
-  .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -12px rgba(124,156,255,.9); }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -12px color-mix(in srgb, var(--accent) 90%, transparent); }
   .cta:hover::after { left: 120%; }
   .cta:active { transform: scale(.97); }
   .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -183,7 +186,7 @@
     opacity: 0; transform: perspective(1400px) rotateX(9deg) translateY(56px) scale(.96);
     transform-origin: 50% 0;
   }
-  .page:hover { box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 26px 60px -12px rgba(124,156,255,.28); }
+  .page:hover { box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 26px 60px -12px color-mix(in srgb, var(--accent) 28%, transparent); }
 
   /* Toolbar masuk dengan pegas */
   #bar { animation: barIn 1s cubic-bezier(.2,1.1,.3,1.15) .9s backwards; }
@@ -199,6 +202,66 @@
     .page.pre { opacity: 1; transform: none; }
   }
 
+  /* ===== Mode dua halaman ===== */
+  #viewer.spread { flex-direction: row; flex-wrap: wrap; justify-content: safe center; align-content: flex-start; gap: 0 6px; }
+  #viewer.spread .page { margin: 0 0 22px; }
+  .brk { flex-basis: 100%; height: 0; }
+  @media (max-width: 899px) { .wide-only { display: none !important; } }
+
+  /* ===== Pilihan tema ===== */
+  #swatches {
+    position: fixed; left: 50%; bottom: calc(82px + var(--safe-b)); transform: translateX(-50%);
+    z-index: 21; display: flex; gap: 10px; padding: 10px 12px;
+    background: rgba(30,35,48,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 14px 40px -10px rgba(0,0,0,.6);
+    animation: popIn .35s cubic-bezier(.2,1.2,.3,1) backwards;
+  }
+  #swatches[hidden] { display: none; }
+  #swatches button {
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform .15s;
+  }
+  #swatches button:hover { transform: scale(1.12); }
+  #swatches button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--bg-2); }
+  #swatches button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ===== Layar pembuka ===== */
+  button.cta { font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+  button.cta:disabled { opacity: .6; cursor: progress; }
+  .cover {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: auto;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    background: rgba(16,19,28,.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1);
+  }
+  .cover[hidden] { display: none; }
+  .cover.out { opacity: 0; transform: scale(1.05); pointer-events: none; }
+  .cover-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cover-art { width: min(300px, 68vw); perspective: 900px; animation: floaty 6s ease-in-out infinite; }
+  .cover-art:empty { aspect-ratio: 3 / 4; border-radius: 4px; background: rgba(255,255,255,.07); }
+  .cover-art canvas {
+    display: block; width: 100%; height: auto; border-radius: 4px; background: #fff;
+    box-shadow: 0 34px 70px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.07);
+    transform: rotateY(var(--ry, -12deg)) rotateX(var(--rx, 4deg));
+    transition: transform .25s ease-out;
+    animation: coverIn 1s cubic-bezier(.2,.9,.3,1) backwards;
+  }
+  @keyframes floaty { 50% { transform: translateY(-8px); } }
+  @keyframes coverIn { from { opacity: 0; transform: rotateY(-50deg) translateY(36px) scale(.92); } }
+  .cover h2 { margin: 28px 0 4px; font-size: clamp(1.3rem, 4vw, 1.8rem); letter-spacing: -.01em; line-height: 1.2; }
+  .cover p { margin: 0; color: var(--muted); font-size: .92rem; }
+  .cover-actions { margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .cover .cta:hover .arrow { transform: translateX(3px); }
+  .ghost { font: inherit; font-size: .88rem; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+  .ghost:hover { color: var(--ink); }
+  .ghost:focus-visible { outline: 2px solid var(--accent); }
+  .ghost[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .cover-art, .cover-art canvas, #swatches { animation: none; }
+    .cover, .cover-art canvas { transition: none; }
+  }
+
   .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .files:empty { display: none; }
   .files button {
@@ -210,6 +273,42 @@
   .files button:hover { color: var(--ink); border-color: var(--accent); }
   .files button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   .files button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .files { flex-basis: 100%; margin-top: 6px; }
+  .sync {
+    display: inline-flex; align-items: center; gap: 9px; font: inherit; font-size: .9rem;
+    color: var(--muted); background: transparent; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 16px; padding: 13px 16px;
+    transition: color .2s, border-color .2s;
+  }
+  .sync[hidden] { display: none; }
+  .sync:hover { color: var(--ink); border-color: var(--accent); }
+  .sync:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .sync[data-on="1"]::before { background: #5ee0a0; box-shadow: 0 0 8px #5ee0a0; }
+  .sync[data-on="err"]::before { background: #ffb35c; }
+  #syncDlg {
+    width: min(400px, calc(100vw - 32px)); padding: 24px; color: var(--ink);
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,.8);
+  }
+  #syncDlg::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(4px); }
+  #syncDlg h3 { margin: 0 0 8px; font-size: 1.15rem; }
+  #syncDlg p { margin: 0 0 18px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+  #syncDlg label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  #syncDlg .row { display: flex; gap: 8px; align-items: center; }
+  #syncDlg .row.end { margin-top: 18px; justify-content: flex-end; flex-wrap: wrap; }
+  #syncCode {
+    flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+  }
+  #syncCode:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .solid {
+    font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 10px;
+    padding: 10px 18px; background: var(--accent); color: var(--accent-ink);
+  }
+  .solid:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   /* States */
   #status {
@@ -234,13 +333,14 @@
 <div id="progress"></div>
 
 <header>
-  <h1 id="title">BACA</h1>
+  <h1 id="title">Dokumen</h1>
   <p id="meta">Memuat dokumen…</p>
   <div class="actions">
     <a class="cta" href="https://afkararsyad.github.io/note" target="_blank" rel="noopener">
       <span>Buka Note</span>
       <span class="arrow"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
     </a>
+    <button id="syncBtn" class="sync" type="button" data-on="0" hidden>Sinkronkan antar browser</button>
     <div id="files" class="files" role="group" aria-label="Pilih file PDF"></div>
   </div>
 </header>
@@ -262,10 +362,45 @@
   <span id="zoomLabel">100%</span>
   <button id="zoomIn" aria-label="Perbesar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
   <div class="sep hide-sm"></div>
+  <button id="spread" class="wide-only" aria-pressed="false" aria-label="Mode dua halaman"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg></button>
+  <button id="palette" class="hide-sm" aria-pressed="false" aria-label="Pilih tema warna"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.4-.9-.4-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></button>
   <button id="night" class="hide-sm" aria-pressed="false" aria-label="Mode malam"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button>
   <button id="full" class="hide-sm" aria-label="Layar penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <a id="dl" class="btn" aria-label="Unduh PDF" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </nav>
+
+<dialog id="syncDlg" aria-labelledby="syncTitle">
+  <h3 id="syncTitle">Sinkronkan posisi baca</h3>
+  <p>Pakai kode yang sama di browser atau perangkat lain, maka bacaan lanjut dari halaman terakhir.</p>
+  <label for="syncCode">Kode sinkron</label>
+  <div class="row">
+    <input id="syncCode" maxlength="40" autocomplete="off" spellcheck="false" placeholder="mis. kopi-hangat-27">
+    <button type="button" id="syncRand" class="ghost">Acak</button>
+  </div>
+  <div class="row end">
+    <button type="button" id="syncOff" class="ghost" hidden>Matikan</button>
+    <button type="button" id="syncCopy" class="ghost" hidden>Salin link</button>
+    <button type="button" id="syncClose" class="ghost">Tutup</button>
+    <button type="button" id="syncSave" class="solid">Aktifkan</button>
+  </div>
+</dialog>
+
+<div id="swatches" hidden role="group" aria-label="Tema warna"></div>
+
+<div id="cover" class="cover" hidden role="dialog" aria-modal="true" aria-labelledby="coverTitle">
+  <div class="cover-card">
+    <div id="coverArt" class="cover-art"></div>
+    <h2 id="coverTitle"></h2>
+    <p id="coverMeta"></p>
+    <div class="cover-actions">
+      <button id="coverStart" class="cta" type="button" disabled>
+        <span id="coverStartLabel">Mulai baca</span>
+        <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+      <button id="coverRestart" class="ghost" type="button" hidden>Mulai dari awal</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -273,6 +408,12 @@
   // ====== PENGATURAN ======
   const PDF_FILE  = '';               // kosongkan = deteksi otomatis semua PDF di folder ini
   let   PDF_URL   = '';
+  const ICON      = '📖';             // emoji, atau nama file gambar (mis. 'icon.png') untuk ikon tab
+  const THEME     = 'biru';           // biru | zamrud | mawar | jingga | ungu
+  const COVER     = true;             // tampilkan layar pembuka dengan sampul
+  const SYNC_URL  = '';               // (opsional) URL project Supabase, mis. 'https://abcd.supabase.co'
+  const SYNC_KEY  = '';               // (opsional) anon public key Supabase
+  const SYNC_BASE = SYNC_URL.replace(/\/+$/, '');
   const DOC_TITLE = '';               // kosongkan = pakai judul dari PDF / nama file
   // ========================
 
@@ -280,6 +421,60 @@
   const viewer = $('viewer'), status = $('status');
   let pdf = null, pages = [], zoom = 1, current = 1;
   const MAX_W = 960;
+  let ready = false, saveT, pushT, buildToken = 0, curName = '', lastPushed = '';
+
+  // ===== Penyimpanan lokal: posisi baca & preferensi =====
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  };
+  const prefs = Object.assign({ spread: false, night: false, theme: null }, store.get('pdfprefs') || {});
+  const savePrefs = () => store.set('pdfprefs', prefs);
+  const isSpread = () => prefs.spread && window.innerWidth >= 900;
+
+  // ===== Tema warna & ikon =====
+  const THEMES = {
+    biru:   { label: 'Biru',   a: '#7c9cff', ink: '#0e1630', g1: '#4f6bff', g2: '#9b5cff', c2: '#c27cff', c3: '#5ee0c0' },
+    zamrud: { label: 'Zamrud', a: '#4fd6a8', ink: '#06241b', g1: '#14b88a', g2: '#2f8fff', c2: '#4f9bff', c3: '#7cf0ff' },
+    mawar:  { label: 'Mawar',  a: '#ff7aa8', ink: '#33091a', g1: '#ff4f8b', g2: '#b45cff', c2: '#c27cff', c3: '#ffd27c' },
+    jingga: { label: 'Jingga', a: '#ffb35c', ink: '#341c03', g1: '#ff8a2b', g2: '#ff4f6e', c2: '#ff7a8a', c3: '#ffe27c' },
+    ungu:   { label: 'Ungu',   a: '#b794ff', ink: '#1d0f3d', g1: '#8a5cff', g2: '#4f6bff', c2: '#7c9cff', c3: '#7cf0d0' }
+  };
+  function applyTheme(n) {
+    if (!THEMES[n]) n = 'biru';
+    const t = THEMES[n], r = document.documentElement.style;
+    r.setProperty('--accent', t.a); r.setProperty('--accent-ink', t.ink);
+    r.setProperty('--g1', t.g1); r.setProperty('--g2', t.g2);
+    r.setProperty('--c1', t.a); r.setProperty('--c2', t.c2); r.setProperty('--c3', t.c3);
+    document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === n));
+  }
+  (function initThemeUI() {
+    const sw = $('swatches'), pal = $('palette');
+    Object.keys(THEMES).forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.t = k; b.title = THEMES[k].label;
+      b.setAttribute('aria-label', 'Tema ' + THEMES[k].label);
+      b.style.background = 'linear-gradient(135deg,' + THEMES[k].a + ',' + THEMES[k].g2 + ')';
+      b.onclick = () => { prefs.theme = k; savePrefs(); applyTheme(k); };
+      sw.appendChild(b);
+    });
+    const close = () => { sw.hidden = true; pal.setAttribute('aria-pressed', 'false'); };
+    pal.onclick = e => {
+      e.stopPropagation();
+      const open = sw.hidden; sw.hidden = !open; pal.setAttribute('aria-pressed', String(open));
+    };
+    document.addEventListener('click', e => { if (!sw.hidden && !sw.contains(e.target)) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    applyTheme(prefs.theme || THEME);
+
+    let l = document.querySelector('link[rel~="icon"]');
+    if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+    l.href = /[./]/.test(ICON) ? ICON :
+      'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">' + ICON + '</text></svg>');
+
+    if (prefs.night) { document.body.classList.add('night'); $('night').setAttribute('aria-pressed', 'true'); }
+    $('spread').setAttribute('aria-pressed', String(prefs.spread));
+  })();
 
 
   function showFallback(msg) {
@@ -320,15 +515,21 @@
   }
 
   function cssWidth() {
-    return Math.min(viewer.clientWidth - 32, MAX_W) * zoom;
+    const avail = viewer.clientWidth - 32;
+    if (isSpread()) return (Math.min(avail, 1500) - 6) / 2 * zoom;
+    return Math.min(avail, MAX_W) * zoom;
   }
 
   async function buildPages() {
     pages.forEach(p => { io.unobserve(p.el); rio.unobserve(p.el); p.el.remove(); });
     pages = [];
-    const w = cssWidth();
+    const token = ++buildToken;
+    viewer.querySelectorAll('.brk').forEach(b => b.remove());
+    viewer.classList.toggle('spread', isSpread());
+    const w = Math.floor(cssWidth());
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
+      if (token !== buildToken) return;
       const vp = page.getViewport({ scale: 1 });
       const scale = w / vp.width;
       const el = document.createElement('div');
@@ -340,6 +541,7 @@
       tag.className = 'num'; tag.textContent = i;
       el.appendChild(tag);
       viewer.appendChild(el);
+      if (i === 1 && isSpread()) { const b = document.createElement('div'); b.className = 'brk'; viewer.appendChild(b); }
       pages.push({ el, page, scale, done: false });
       io.observe(el);
       rio.observe(el);
@@ -359,17 +561,37 @@
     el.classList.remove('loading');
   }
 
-  async function relayout() {
-    const ratio = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
+  async function relayout(anchor) {
+    const de = document.documentElement, was = ready;
+    ready = false;
+    const cx = anchor ? anchor.cx : window.innerWidth / 2;
+    const cy = anchor ? anchor.cy : window.innerHeight / 2;
+    const fx = (window.scrollX + cx) / Math.max(1, de.scrollWidth);
+    const fy = (window.scrollY + cy) / Math.max(1, de.scrollHeight);
     await buildPages();
-    window.scrollTo(0, ratio * document.documentElement.scrollHeight);
+    window.scrollTo({ left: fx * de.scrollWidth - cx, top: fy * de.scrollHeight - cy, behavior: 'instant' });
     $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    ready = was;
+    onScroll();
   }
 
-  function goTo(n) {
+  function goTo(n, instant) {
     n = Math.max(1, Math.min(pdf.numPages, n));
     const p = pages[n - 1];
-    if (p) window.scrollTo({ top: p.el.offsetTop - 16 });
+    if (p) window.scrollTo({ top: p.el.offsetTop - 16, behavior: instant ? 'instant' : 'auto' });
+  }
+
+  // Maju/mundur satu "baris" (satu halaman, atau sepasang di mode dua halaman)
+  function step(dir) {
+    if (!pages.length) return;
+    const top = pages[current - 1].el.offsetTop;
+    let j = -1;
+    if (dir > 0) j = pages.findIndex(p => p.el.offsetTop > top + 4);
+    else {
+      for (let i = pages.length - 1; i >= 0; i--) if (pages[i].el.offsetTop < top - 4) { j = i; break; }
+      if (j >= 0) { const t = pages[j].el.offsetTop; j = pages.findIndex(p => p.el.offsetTop === t); }
+    }
+    if (j >= 0) goTo(j + 1);
   }
 
   function onScroll() {
@@ -382,6 +604,11 @@
       if (pages[i].el.offsetTop <= mid) idx = i; else break;
     }
     current = idx + 1;
+    if (ready && PDF_URL) {
+      clearTimeout(saveT); clearTimeout(pushT);
+      saveT = setTimeout(saveLocal, 400);
+      pushT = setTimeout(syncPush, 1500);
+    }
     if (document.activeElement !== $('pageInput')) $('pageInput').value = current;
   }
   let ticking = false;
@@ -390,14 +617,20 @@
   }, { passive: true });
 
   // Kontrol
-  $('prev').onclick = () => goTo(current - 1);
-  $('next').onclick = () => goTo(current + 1);
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
   $('pageInput').addEventListener('change', e => goTo(parseInt(e.target.value, 10) || 1));
   $('zoomIn').onclick  = () => { zoom = Math.min(3, +(zoom + 0.25).toFixed(2)); relayout(); };
   $('zoomOut').onclick = () => { zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2)); relayout(); };
   $('night').onclick = e => {
     const on = document.body.classList.toggle('night');
     e.currentTarget.setAttribute('aria-pressed', on);
+    prefs.night = on; savePrefs();
+  };
+  $('spread').onclick = e => {
+    prefs.spread = !prefs.spread; savePrefs();
+    e.currentTarget.setAttribute('aria-pressed', String(prefs.spread));
+    if (pdf) relayout();
   };
   $('full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -405,16 +638,205 @@
   };
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') { if (e.key === 'ArrowRight') goTo(current + 1); }
-    if (e.key === 'ArrowLeft') goTo(current - 1);
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
     if (e.key === '+' || e.key === '=') $('zoomIn').click();
     if (e.key === '-') $('zoomOut').click();
   });
 
-  let rt;
+  let rt, lastW = window.innerWidth;
   window.addEventListener('resize', () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { if (pdf) relayout(); }, 250);
+    rt = setTimeout(() => {
+      if (pdf && window.innerWidth !== lastW) { lastW = window.innerWidth; relayout(); }
+    }, 250);
+  });
+
+  // ===== Sentuhan: cubit untuk zoom, ketuk dua kali untuk memperbesar =====
+  const clampZoom = z => Math.min(3, Math.max(0.5, Math.round(z * 100) / 100));
+  let pin = null, lastTap = { t: 0, x: 0, y: 0 }, touchStart = null;
+
+  viewer.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (e.touches.length === 2) {
+      const a = e.touches[0], b = e.touches[1], r = viewer.getBoundingClientRect();
+      pin = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), f: 1,
+              cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2 };
+      viewer.style.transformOrigin = (pin.cx - r.left) + 'px ' + (pin.cy - r.top) + 'px';
+    }
+  }, { passive: true });
+
+  viewer.addEventListener('touchmove', e => {
+    if (!pin || e.touches.length !== 2) return;
+    e.preventDefault();
+    const a = e.touches[0], b = e.touches[1];
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    pin.f = Math.min(3 / zoom, Math.max(0.5 / zoom, d / pin.d));
+    viewer.style.transform = 'scale(' + pin.f + ')';
+  }, { passive: false });
+
+  function endPinch() {
+    if (!pin) return;
+    const p = pin; pin = null; lastTap.t = 0;
+    viewer.style.transform = ''; viewer.style.transformOrigin = '';
+    const nz = clampZoom(zoom * p.f);
+    if (Math.abs(nz - zoom) > 0.02) { zoom = nz; relayout({ cx: p.cx, cy: p.cy }); }
+  }
+  viewer.addEventListener('touchcancel', endPinch);
+
+  function toggleZoom(cx, cy) { zoom = zoom > 1.05 ? 1 : 2; relayout({ cx, cy }); }
+
+  viewer.addEventListener('touchend', e => {
+    if (pin) { if (e.touches.length < 2) endPinch(); return; }
+    if (e.touches.length || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0], now = Date.now();
+    if (touchStart && Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > 10) { lastTap.t = 0; return; }
+    if (now - lastTap.t < 300 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+      lastTap.t = 0; toggleZoom(t.clientX, t.clientY);
+    } else lastTap = { t: now, x: t.clientX, y: t.clientY };
+  }, { passive: true });
+
+  viewer.addEventListener('dblclick', e => {
+    if (window.matchMedia('(pointer: fine)').matches) toggleZoom(e.clientX, e.clientY);
+  });
+
+  // ===== Sinkron posisi baca antar browser (Supabase) =====
+  const SYNC_OK = !!(SYNC_BASE && SYNC_KEY);
+  const sync = { code: '', key: '', init: Promise.resolve() };
+  const syncOn = () => SYNC_OK && !!sync.key;
+  const hdr = () => ({ apikey: SYNC_KEY, Authorization: 'Bearer ' + SYNC_KEY, 'Content-Type': 'application/json' });
+
+  async function codeKey(c) {
+    try {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pdfpos:' + c));
+      return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+    } catch (_) { return c; }
+  }
+  function updateSyncUI() {
+    const b = $('syncBtn');
+    b.hidden = !SYNC_OK;
+    b.textContent = sync.code ? 'Sinkron aktif' : 'Sinkronkan antar browser';
+    b.dataset.on = sync.code ? '1' : '0';
+    $('syncOff').hidden = $('syncCopy').hidden = !sync.code;
+    $('syncSave').textContent = sync.code ? 'Simpan kode' : 'Aktifkan';
+  }
+  function setSyncState(ok) {
+    if (!sync.code) return;
+    const b = $('syncBtn');
+    b.textContent = ok ? 'Sinkron aktif' : 'Sinkron gagal, coba lagi';
+    b.dataset.on = ok ? '1' : 'err';
+  }
+  function setCode(c) {
+    sync.code = c; store.set('pdfsync', c);
+    sync.key = '';
+    sync.init = c ? codeKey(c).then(k => { sync.key = k; }) : Promise.resolve();
+    updateSyncUI();
+    return sync.init;
+  }
+  async function syncGet(name) {
+    await sync.init;
+    if (!syncOn()) return null;
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 2500);
+      const r = await fetch(SYNC_BASE + '/rest/v1/pdf_pos?select=page,updated_at&code=eq.' + sync.key +
+        '&file=eq.' + encodeURIComponent(name), { headers: hdr(), signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error(r.status);
+      const rows = await r.json();
+      setSyncState(true);
+      return rows[0] ? { page: rows[0].page, t: Date.parse(rows[0].updated_at) || 0 } : null;
+    } catch (_) { setSyncState(false); return null; }
+  }
+  function syncPush() {
+    if (!syncOn() || !curName || !ready) return;
+    const sig = curName + ':' + current;
+    if (sig === lastPushed) return;
+    lastPushed = sig;
+    fetch(SYNC_BASE + '/rest/v1/pdf_pos?on_conflict=code,file', {
+      method: 'POST', keepalive: true,
+      headers: Object.assign(hdr(), { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ code: sync.key, file: curName, page: current, updated_at: new Date().toISOString() })
+    }).then(r => setSyncState(r.ok)).catch(() => setSyncState(false));
+  }
+  function saveLocal() {
+    if (ready && PDF_URL) store.set('pdfpos:' + PDF_URL, { page: current, t: Date.now() });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { saveLocal(); syncPush(); }
+  });
+  window.addEventListener('pagehide', () => { saveLocal(); syncPush(); });
+
+  (function initSync() {
+    const u = new URL(location.href), k = u.searchParams.get('kode');
+    if (k) {
+      store.set('pdfsync', k.trim().toLowerCase());
+      u.searchParams.delete('kode'); history.replaceState(null, '', u.toString());
+    }
+    const c = store.get('pdfsync') || '';
+    if (SYNC_OK && c) setCode(c); else updateSyncUI();
+
+    const dlg = $('syncDlg'), input = $('syncCode');
+    $('syncBtn').onclick = () => { input.value = sync.code; updateSyncUI(); dlg.showModal(); input.focus(); };
+    $('syncClose').onclick = () => dlg.close();
+    $('syncRand').onclick = () => {
+      const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = new Uint8Array(10);
+      crypto.getRandomValues(r);
+      const t = Array.from(r, x => abc[x % abc.length]).join('');
+      input.value = t.slice(0, 4) + '-' + t.slice(4, 8) + '-' + t.slice(8);
+    };
+    $('syncSave').onclick = async () => {
+      const v = input.value.trim().toLowerCase();
+      if (v.length < 4) { input.focus(); input.setCustomValidity('Minimal 4 karakter'); input.reportValidity(); input.setCustomValidity(''); return; }
+      await setCode(v); lastPushed = ''; syncPush(); dlg.close();
+    };
+    $('syncOff').onclick = () => { setCode(''); input.value = ''; dlg.close(); };
+    $('syncCopy').onclick = async e => {
+      const u2 = new URL(location.href); u2.searchParams.set('kode', sync.code);
+      try { await navigator.clipboard.writeText(u2.toString()); e.currentTarget.textContent = 'Tersalin'; }
+      catch (_) { e.currentTarget.textContent = u2.toString(); }
+      setTimeout(() => { $('syncCopy').textContent = 'Salin link'; }, 2000);
+    };
+  })();
+
+  // ===== Layar pembuka =====
+  async function renderCoverArt() {
+    const art = $('coverArt'); art.textContent = '';
+    try {
+      const page = await pdf.getPage(1), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const scale = (340 * dpr) / page.getViewport({ scale: 1 }).width, vp = page.getViewport({ scale });
+      const cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      art.appendChild(cv);
+    } catch (_) {}
+  }
+
+  function showCover(title, start) {
+    return new Promise(resolve => {
+      const c = $('cover');
+      $('coverTitle').textContent = title;
+      $('coverMeta').textContent = pdf.numPages + ' halaman';
+      $('coverStartLabel').textContent = start > 1 ? 'Lanjutkan dari halaman ' + start : 'Mulai baca';
+      $('coverRestart').hidden = !(start > 1);
+      $('coverStart').disabled = true;
+      c.classList.remove('out'); c.hidden = false;
+      document.body.style.overflow = 'hidden';
+      renderCoverArt();
+      const done = p => {
+        c.classList.add('out'); document.body.style.overflow = '';
+        setTimeout(() => { c.hidden = true; c.classList.remove('out'); }, 600);
+        resolve(p);
+      };
+      $('coverStart').onclick = () => done(start);
+      $('coverRestart').onclick = () => done(1);
+    });
+  }
+  $('cover').addEventListener('pointermove', e => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = $('coverArt').firstChild; if (!cv) return;
+    cv.style.setProperty('--ry', ((e.clientX / window.innerWidth - .5) * 24) + 'deg');
+    cv.style.setProperty('--rx', (-(e.clientY / window.innerHeight - .5) * 14) + 'deg');
   });
 
   // ===== Deteksi file PDF otomatis =====
@@ -464,8 +886,11 @@
     return [];
   }
 
-  async function loadPdf(name) {
+  async function loadPdf(name, first) {
+    ready = false;
     PDF_URL = encPath(name);
+    curName = name;
+    const remoteP = syncGet(name);
     const dl = $('dl'); dl.href = PDF_URL; dl.setAttribute('download', name.split('/').pop());
     document.querySelectorAll('#files button').forEach(b =>
       b.setAttribute('aria-pressed', b.dataset.name === name));
@@ -493,8 +918,18 @@
     document.title = title;
     $('meta').textContent = pdf.numPages + ' halaman';
 
-    window.scrollTo(0, 0);
+    const local = store.get('pdfpos:' + PDF_URL) || {};
+    const rem = await remoteP;
+    let saved = local.page;
+    if (rem && rem.t > (local.t || 0)) { saved = rem.page; store.set('pdfpos:' + PDF_URL, { page: rem.page, t: rem.t }); }
+    const start = saved > 1 && saved <= pdf.numPages ? saved : 1;
+    const choice = (first && COVER) ? showCover(title, start) : Promise.resolve(start);
     await buildPages();
+    $('coverStart').disabled = false;
+    const page = await choice;
+    goTo(page, true);
+    lastPushed = curName + ':' + page;
+    ready = true;
     onScroll();
   }
 
@@ -516,7 +951,7 @@
         box.appendChild(b);
       });
     }
-    loadPdf(names[0]);
+    loadPdf(names[0], true);
   })();
 })();
 </script>
